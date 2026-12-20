@@ -100,6 +100,13 @@ test('checks foreign addresses by how precisely Google found them', () => {
     problems: [],
     suggestion: ['9 Rue Pasteur, 75001 Paris, France']
   })
+  const withApartment = foreign('PREMISE')
+  withApartment.address.addressComponents = [{
+    componentType: 'subpremise',
+    componentName: { text: 'Apartment 14' },
+    confirmationLevel: 'UNCONFIRMED_BUT_PLAUSIBLE'
+  }]
+  assert.equal(review(withApartment, 'FR').ok, true)
   assert.deepEqual(review(foreign('ROUTE'), 'FR').problems, [
     'Google could only confirm this address down to the route level, not the building'
   ])

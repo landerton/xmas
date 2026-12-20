@@ -104,7 +104,9 @@ const review = (result, region = 'US') => {
 
   const components = (result.address && result.address.addressComponents) || []
   for (const c of components) {
-    if (!IGNORED_COMPONENTS.includes(c.componentType)) {
+    // Google rarely has apartment numbers outside the US, so it can't confirm them there
+    const unknowable = region !== 'US' && c.componentType === 'subpremise' && !c.spellCorrected && !c.replaced
+    if (!IGNORED_COMPONENTS.includes(c.componentType) && !unknowable) {
       const problem = describeComponent(c)
       if (problem) problems.push(problem)
     }
