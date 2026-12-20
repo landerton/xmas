@@ -7,19 +7,21 @@
   "author": "landerton",
   "license": "MIT",
   "private": false,
+  "engines": {
+    "node": ">=20.11.0"
+  },
   "scripts": {
+    "test": "node --test",
     "labels": "echo 🧝‍ The magic begins 🧝‍ && NODE_ENV=real node ./src/labels.js && echo 🎁 Here is your address labels 🎁 && echo 🎄 Merry fucking Christmas 🎄",
     "returns": "echo 🧝‍ The magic begins 🧝‍ && NODE_ENV=real node ./src/returns.js && echo 🎁 Here is your return labels 🎁 && echo 🎄 Merry fucking Christmas 🎄",
     "example": "echo 🧝‍ The magic begins 🧝‍ && NODE_ENV=example node ./src/labels.js && echo 🎁 Here is your fake labels 🎁 && echo 🎄 You probably don\\'t have real friends anyways 🎄"
   },
   "dependencies": {
-    "config": "^3.2.4",
-    "csv": "^5.3.1",
-    "fs": "^0.0.1-security",
-    "path": "^0.12.7",
-    "pdfkit": "^0.10.0"
+    "config": "^5.0.1",
+    "csv": "^6.6.4",
+    "pdfkit": "^0.21.0"
   },
   "devDependencies": {
-    "standard": "^14.3.1"
+    "standard": "^17.1.2"
   }
 }
