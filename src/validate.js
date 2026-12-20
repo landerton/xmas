@@ -2,7 +2,7 @@
 
 const config = require('config')
 const { fetchSheetRows, getClient } = require('./googleSheet')
-const { SCOPE, isMilitary, validate, review } = require('./validateAddress')
+const { SCOPE, regionFor, isMilitary, validate, review } = require('./validateAddress')
 
 const main = async () => {
   const keyFile = config.get('google.key_file')
@@ -30,13 +30,14 @@ const main = async () => {
     }
 
     checked++
-    const { ok, problems, suggestion } = review(await validate(client, lines))
+    const region = regionFor(lines)
+    const { ok, problems, suggestion } = review(await validate(client, lines, region), region)
     if (ok) {
       continue
     }
 
     flagged++
-    console.log(`\nrow ${i + 2}: ${row[nameCol]}`)
+    console.log(`\nrow ${i + 2}: ${row[nameCol]}${region === 'US' ? '' : ` (${region})`}`)
     console.log(`  current:   ${lines.join(' / ')}`)
     if (suggestion) {
       console.log(`  suggested: ${suggestion.join(' / ')}`)

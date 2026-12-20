@@ -2,7 +2,7 @@
 
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
-const { isMilitary, validate, review } = require('../src/validateAddress')
+const { regionFor, isMilitary, validate, review } = require('../src/validateAddress')
 
 const component = (componentType, text, extra = {}) => ({
   componentType,
@@ -78,6 +78,41 @@ test('recognizes military addresses', () => {
   assert.ok(isMilitary(['PSC 80 Box 16805', 'APO AP 96367']))
   assert.ok(isMilitary(['Unit 2050 Box 4190', 'FPO AE 09509']))
   assert.ok(!isMilitary(['1 Apollo Way', 'Town, ST 12345']))
+})
+
+test('reads the country from the end of the last line', () => {
+  assert.equal(regionFor(['9 Rue Pasteur', '75001 Paris, France']), 'FR')
+  assert.equal(regionFor(['10 Downing St', 'London SW1A 2AA', 'UNITED KINGDOM']), 'GB')
+  assert.equal(regionFor(['1 Main St', 'Toronto, ON M5V 2T6, Canada']), 'CA')
+  assert.equal(regionFor(['Unter den Linden 1', '10117 Berlin', 'Germany']), 'DE')
+  assert.equal(regionFor(['1 Main St', 'Salt Lake City, UT 84111']), 'US')
+  assert.equal(regionFor(['1 Main St', 'Austin, TX 78738, USA']), 'US')
+})
+
+test('checks foreign addresses by how precisely Google found them', () => {
+  const foreign = (validationGranularity) => ({
+    verdict: { validationGranularity },
+    address: { formattedAddress: '9 Rue Pasteur, 75001 Paris, France', addressComponents: [] }
+  })
+
+  assert.deepEqual(review(foreign('PREMISE'), 'FR'), {
+    ok: true,
+    problems: [],
+    suggestion: ['9 Rue Pasteur, 75001 Paris, France']
+  })
+  assert.deepEqual(review(foreign('ROUTE'), 'FR').problems, [
+    'Google could only confirm this address down to the route level, not the building'
+  ])
+})
+
+test('leaves USPS checking off outside the US', async () => {
+  let sent
+  const client = { request: async (req) => { sent = req; return { data: { result: 'r' } } } }
+
+  await validate(client, ['9 Rue Pasteur', '75001 Paris, France'])
+  assert.deepEqual(sent.data, {
+    address: { regionCode: 'FR', addressLines: ['9 Rue Pasteur', '75001 Paris, France'] }
+  })
 })
 
 test('sends address lines with USPS checking turned on', async () => {

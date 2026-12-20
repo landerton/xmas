@@ -97,7 +97,7 @@ npm run sheet -- set "Lindsie Anderton" line_two "Salt Lake City, UT 84111"
 npm run validate
 ```
 
-Sends every non-excluded address to Google's [Address Validation API](https://developers.google.com/maps/documentation/address-validation) with USPS checking turned on. The script lists only the addresses that need a look, with Google's suggested version and the reasons. Common reasons are an address USPS can't deliver to, a missing or invalid apartment number, or a misspelled street or city. It doesn't change the sheet; use `npm run sheet -- set` to apply a fix. Google can't check military APO, FPO, and DPO addresses, so the script skips those.
+Sends every non-excluded address to Google's [Address Validation API](https://developers.google.com/maps/documentation/address-validation) with USPS checking turned on. The script lists only the addresses that need a look, with Google's suggested version and the reasons. Common reasons are an address USPS can't deliver to, a missing or invalid apartment number, or a misspelled street or city. It doesn't change the sheet; use `npm run sheet -- set` to apply a fix. Addresses outside the US are recognized by a country name at the end of the last line (for example `75001 Paris, France`). Google checks those without USPS and flags any it can't pin to a building. Google can't check military APO, FPO, and DPO addresses, so the script skips those.
 
 One-time setup, in addition to the Google Sheet setup above:
 
