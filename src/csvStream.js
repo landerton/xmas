@@ -1,10 +1,13 @@
 const csv = require('csv')
 const fs = require('fs')
 const path = require('path')
+const { Readable } = require('stream')
+const { isSheetUrl, fetchSheetCsv } = require('./googleSheet')
 
-const csvStream = async (csvFile, transform, output) => {
-  const file = path.resolve(csvFile)
-  const readStream = fs.createReadStream(file)
+const csvStream = async (input, transform, output, options = {}) => {
+  const readStream = isSheetUrl(input) ?
+    Readable.from([await fetchSheetCsv(input, options)]) :
+    fs.createReadStream(path.resolve(input))
   const parser = csv.parse({ columns: true, ltrim: true, rtrim: true })
   const transformer = csv.transform(transform, { parallel: 20 })
   const toFile = csv.transform(output, { consume: true, parallel: 20 })

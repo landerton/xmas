@@ -1,0 +1,91 @@
+'use strict'
+
+const { test } = require('node:test')
+const assert = require('node:assert/strict')
+const csvStream = require('../src/csvStream')
+const { isSheetUrl, parseSheetUrl, rowsToCsv, fetchSheetCsv } = require('../src/googleSheet')
+
+const url = 'https://docs.google.com/spreadsheets/d/abc-123_XYZ/edit?pli=1&gid=42#gid=42'
+
+const fakeClient = (values, sheets = [{ properties: { sheetId: 42, title: "Mom's List" } }]) => {
+  const requests = []
+  return {
+    email: 'labels@example.iam.gserviceaccount.com',
+    requests,
+    request: async ({ url }) => {
+      requests.push(url)
+      return url.includes('/values/') ? { data: { values } } : { data: { sheets } }
+    }
+  }
+}
+
+test('recognizes Google Sheets URLs but not file paths', () => {
+  assert.ok(isSheetUrl(url))
+  assert.ok(!isSheetUrl('./spreadsheets/example-addresses.csv'))
+})
+
+test('pulls the spreadsheet id and tab gid out of the URL', () => {
+  assert.deepEqual(parseSheetUrl(url), { spreadsheetId: 'abc-123_XYZ', gid: 42 })
+  assert.deepEqual(
+    parseSheetUrl('https://docs.google.com/spreadsheets/d/abc/edit'),
+    { spreadsheetId: 'abc', gid: null }
+  )
+})
+
+test('pads short rows so every row has every column', () => {
+  const out = rowsToCsv([['exclude', 'name', 'line_one'], ['', 'The Smiths']])
+  assert.equal(out, 'exclude,name,line_one\n,The Smiths,\n')
+})
+
+test('reads the tab named by the gid', async () => {
+  const client = fakeClient([['name'], ['The Smiths']], [
+    { properties: { sheetId: 0, title: 'Other' } },
+    { properties: { sheetId: 42, title: "Mom's List" } }
+  ])
+
+  assert.equal(await fetchSheetCsv(url, { client }), 'name\nThe Smiths\n')
+  assert.ok(client.requests[1].endsWith(`/values/${encodeURIComponent("'Mom''s List'")}`))
+})
+
+test('explains how to share the sheet when Google denies access', async () => {
+  const client = {
+    email: 'labels@example.iam.gserviceaccount.com',
+    request: async () => {
+      const error = new Error('forbidden')
+      error.response = { status: 403 }
+      throw error
+    }
+  }
+
+  await assert.rejects(fetchSheetCsv(url, { client }), /Share it with labels@example\.iam\.gserviceaccount\.com/)
+})
+
+test('points to the README when the key file is missing', async () => {
+  const saved = process.env.GOOGLE_APPLICATION_CREDENTIALS
+  delete process.env.GOOGLE_APPLICATION_CREDENTIALS
+  try {
+    await assert.rejects(fetchSheetCsv(url, { keyFile: 'nope.json' }), /key not found at nope\.json/)
+  }
+  finally {
+    if (saved !== undefined) process.env.GOOGLE_APPLICATION_CREDENTIALS = saved
+  }
+})
+
+test('csvStream reads address rows straight from a sheet', async () => {
+  const client = fakeClient([
+    ['exclude', 'name', 'line_one', 'line_two'],
+    ['', 'The Smiths', '1 Main St', 'Town, ST 12345'],
+    ['x', 'The Joneses', '2 Main St']
+  ])
+  const rows = []
+
+  await csvStream(url, (record) => record, (data, callback) => {
+    rows.push(data)
+    callback(null, data)
+  }, { client })
+
+  assert.deepEqual(rows, [
+    { exclude: '', name: 'The Smiths', line_one: '1 Main St', line_two: 'Town, ST 12345' },
+    { exclude: 'x', name: 'The Joneses', line_one: '2 Main St', line_two: '' }
+  ])
+})

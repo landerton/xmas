@@ -2,6 +2,9 @@
   "build_path": "build",
   "font_title": "fonts/PTSerif-Bold.ttf",
   "font_address": "fonts/PTMono-Regular.ttf",
+  "google": {
+    "key_file": "config/google-service-account.json"
+  },
   "labels": {
     "filename": "address-labels.pdf",
     "template": "avery-5260",

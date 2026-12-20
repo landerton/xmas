@@ -4,7 +4,7 @@ Turns a spreadsheet of names and addresses into printable PDF address labels, pl
 
 ## Requirements
 
-- Node.js 20.11 or newer, with npm
+- Node.js 22 or newer, with npm
 
 ## Setup
 
@@ -36,13 +36,13 @@ The tests use Node's built-in test runner and write their PDFs to a temp folder,
 
 ## Printing your real labels
 
-1. Put your address spreadsheet in `spreadsheets/`. Everything in that folder except the example is gitignored.
-2. Create `config/real.json`, which is also gitignored:
+1. Read addresses from either a Google Sheet (see [Using a Google Sheet](#using-a-google-sheet)) or a CSV file in `spreadsheets/`. Everything in that folder except the example is gitignored.
+2. Create `config/real.json`, which is also gitignored. Set `labels.input` to the Google Sheet URL or the CSV path:
 
    ```json
    {
      "labels": {
-       "input": "./spreadsheets/address-labels.csv"
+       "input": "https://docs.google.com/spreadsheets/d/<sheet-id>/edit#gid=<tab-id>"
      },
      "returns": {
        "address": [
@@ -63,9 +63,26 @@ The tests use Node's built-in test runner and write their PDFs to a temp folder,
 
 4. Print at **actual size** (100% scale, no "fit to page") onto the matching Avery sheets.
 
+## Using a Google Sheet
+
+The labels script can read the sheet live every time it runs, so you don't need to download a CSV. The sheet stays private: the script signs in as a Google Cloud service account that you share the sheet with, like you'd share it with a person.
+
+One-time setup:
+
+1. Go to the [Google Cloud console](https://console.cloud.google.com/) and create a project (for example `xmas-labels`). There's no cost.
+2. [Enable the Google Sheets API](https://console.cloud.google.com/apis/library/sheets.googleapis.com) for that project.
+3. Go to **IAM & Admin → Service Accounts → Create service account**. Give it any name and skip the optional role and access steps.
+4. Open the new service account and go to **Keys → Add key → Create new key → JSON**. Save the downloaded file as `config/google-service-account.json`, which is gitignored. Treat it like a password.
+5. Copy the service account's email address (it looks like `xmas-labels@your-project.iam.gserviceaccount.com`). In your Google Sheet, click **Share** and add that email as a **Viewer**.
+6. Set `labels.input` in `config/real.json` to the sheet's URL, copied from your browser while you're on the right tab. The `gid` in the URL selects the tab. If there's no `gid`, the first tab is used.
+
+After that, `npm run labels` pulls the current contents of the sheet. The sheet needs the same columns as the CSV format below, with the header in the first row.
+
+To keep the key somewhere else, change `google.key_file` in your config or set the `GOOGLE_APPLICATION_CREDENTIALS` environment variable to its path.
+
 ## Spreadsheet format
 
-A CSV with a header row. Each row becomes one label:
+A CSV or Google Sheet tab with a header row. Each row becomes one label:
 
 ```csv
 exclude,name,line_one,line_two
@@ -92,6 +109,7 @@ Settings come from [`config`](https://github.com/node-config/node-config). `conf
 | `labels.ideal_font_size` | Largest font size to try before shrinking to fit |
 | `returns.labels_needed` | How many return labels to print (80 is one full sheet) |
 | `font_title`, `font_address` | TTF fonts for the name line and address lines |
+| `google.key_file` | Path to the service account key used when `labels.input` is a Google Sheet |
 
 The same `offset_*`, `show_outline`, `align`, and `ideal_font_size` options exist under `returns` too.
 

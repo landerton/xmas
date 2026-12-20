@@ -21,7 +21,9 @@ const generateLabels = async function () {
       (data, callback) => {
         addresses.push(data)
         callback(null, data)
-      }
+      },
+
+      { keyFile: config.get('google.key_file') }
     )
 
     const template = require(`../config/${config.get('labels.template')}`)

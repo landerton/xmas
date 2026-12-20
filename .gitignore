@@ -3,5 +3,6 @@ build
 .DS_Store
 config/real.json
 config/prod.json
+config/google-service-account.json
 spreadsheets/*
 !spreadsheets/example-addresses.csv
