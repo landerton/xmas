@@ -3,7 +3,7 @@
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
 const csvStream = require('../src/csvStream')
-const { isSheetUrl, parseSheetUrl, rowsToCsv, fetchSheetCsv } = require('../src/googleSheet')
+const { isSheetUrl, parseSheetUrl, rowsToCsv, columnLetter, fetchSheetCsv, updateCell } = require('../src/googleSheet')
 
 const url = 'https://docs.google.com/spreadsheets/d/abc-123_XYZ/edit?pli=1&gid=42#gid=42'
 
@@ -12,8 +12,8 @@ const fakeClient = (values, sheets = [{ properties: { sheetId: 42, title: "Mom's
   return {
     email: 'labels@example.iam.gserviceaccount.com',
     requests,
-    request: async ({ url }) => {
-      requests.push(url)
+    request: async ({ method = 'GET', url, data }) => {
+      requests.push(method === 'GET' ? url : { method, url, data })
       return url.includes('/values/') ? { data: { values } } : { data: { sheets } }
     }
   }
@@ -69,6 +69,39 @@ test('points to the README when the key file is missing', async () => {
   finally {
     if (saved !== undefined) process.env.GOOGLE_APPLICATION_CREDENTIALS = saved
   }
+})
+
+test('converts column numbers to sheet letters', () => {
+  assert.equal(columnLetter(0), 'A')
+  assert.equal(columnLetter(3), 'D')
+  assert.equal(columnLetter(25), 'Z')
+  assert.equal(columnLetter(26), 'AA')
+})
+
+const addressRows = [
+  ['exclude', 'name', 'line_one', 'line_two'],
+  ['', 'The Smiths', '1 Main St', 'Twon, ST 12345'],
+  ['', 'The Joneses', '2 Main St', 'Town, ST 12345']
+]
+
+test('updates one cell in the row with a matching name', async () => {
+  const client = fakeClient(addressRows)
+
+  const result = await updateCell(url, { name: 'The Smiths', column: 'line_two', value: 'Town, ST 12345' }, { client })
+
+  assert.deepEqual(result, { sheetRow: 2, column: 'line_two', before: 'Twon, ST 12345', after: 'Town, ST 12345' })
+  const write = client.requests.find((r) => r.method === 'PUT')
+  assert.ok(write.url.includes(encodeURIComponent("'Mom''s List'!D2")))
+  assert.ok(write.url.endsWith('valueInputOption=RAW'))
+  assert.deepEqual(write.data.values, [['Town, ST 12345']])
+})
+
+test('refuses to write when the name or column does not match', async () => {
+  const client = fakeClient(addressRows)
+
+  await assert.rejects(updateCell(url, { name: 'Nobody', column: 'line_two', value: 'x' }, { client }), /exactly one row named "Nobody", found 0/)
+  await assert.rejects(updateCell(url, { name: 'The Smiths', column: 'zip', value: 'x' }, { client }), /No column named "zip"/)
+  assert.ok(!client.requests.some((r) => r.method === 'PUT'))
 })
 
 test('csvStream reads address rows straight from a sheet', async () => {

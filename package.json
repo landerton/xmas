@@ -12,6 +12,8 @@
   },
   "scripts": {
     "test": "node --test",
+    "sheet": "NODE_ENV=real node ./src/sheet.js",
+    "validate": "NODE_ENV=real node ./src/validate.js",
     "labels": "echo 🧝‍ The magic begins 🧝‍ && NODE_ENV=real node ./src/labels.js && echo 🎁 Here is your address labels 🎁 && echo 🎄 Merry fucking Christmas 🎄",
     "returns": "echo 🧝‍ The magic begins 🧝‍ && NODE_ENV=real node ./src/returns.js && echo 🎁 Here is your return labels 🎁 && echo 🎄 Merry fucking Christmas 🎄",
     "example": "echo 🧝‍ The magic begins 🧝‍ && NODE_ENV=example node ./src/labels.js && echo 🎁 Here is your fake labels 🎁 && echo 🎄 You probably don\\'t have real friends anyways 🎄"

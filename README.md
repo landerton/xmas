@@ -80,6 +80,33 @@ After that, `npm run labels` pulls the current contents of the sheet. The sheet 
 
 To keep the key somewhere else, change `google.key_file` in your config or set the `GOOGLE_APPLICATION_CREDENTIALS` environment variable to its path.
 
+### Editing the sheet from the command line
+
+If the service account has **Editor** access to the sheet, you can look up and fix rows without opening Sheets:
+
+```sh
+npm run sheet -- find "Anderton"                                       # show matching rows
+npm run sheet -- set "Lindsie Anderton" line_two "Salt Lake City, UT 84111"
+```
+
+`set` changes one cell in the row whose `name` matches exactly. It refuses to write if no row or more than one row matches, and it prints the old and new values. Values are stored exactly as typed, so ZIP codes with leading zeros stay intact.
+
+## Checking addresses
+
+```sh
+npm run validate
+```
+
+Sends every non-excluded address to Google's [Address Validation API](https://developers.google.com/maps/documentation/address-validation) with USPS checking turned on. The script lists only the addresses that need a look, with Google's suggested version and the reasons. Common reasons are an address USPS can't deliver to, a missing or invalid apartment number, or a misspelled street or city. It doesn't change the sheet; use `npm run sheet -- set` to apply a fix. Google can't check military APO, FPO, and DPO addresses, so the script skips those.
+
+One-time setup, in addition to the Google Sheet setup above:
+
+1. Link a billing account to the Google Cloud project. Google requires this for Maps APIs even when your usage is free.
+2. [Enable the Address Validation API](https://console.cloud.google.com/apis/library/addressvalidation.googleapis.com).
+3. Optionally, cap usage under **APIs & Services → Address Validation API → Quotas** by lowering "Validate address requests per day" (for example to 150).
+
+**Cost:** Google gives 5,000 free address validations per month. Checking a list of under 100 addresses a few times a year costs nothing.
+
 ## Spreadsheet format
 
 A CSV or Google Sheet tab with a header row. Each row becomes one label:
