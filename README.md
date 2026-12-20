@@ -89,7 +89,7 @@ npm run sheet -- find "Anderton"                                       # show ma
 npm run sheet -- set "Lindsie Anderton" line_two "Salt Lake City, UT 84111"
 ```
 
-`set` changes one cell in the row whose `name` matches exactly. It refuses to write if no row or more than one row matches, and it prints the old and new values. Values are stored exactly as typed, so ZIP codes with leading zeros stay intact.
+`set` changes one cell in the row whose `name` matches exactly. When two rows share a name, target one by number instead, for example `npm run sheet -- set "row 21" exclude "*"`. It refuses to write if no row or more than one row matches, and it prints the old and new values. Values are stored exactly as typed, so ZIP codes with leading zeros stay intact.
 
 ## Checking addresses
 

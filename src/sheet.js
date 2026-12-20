@@ -5,7 +5,8 @@ const { fetchSheetRows, updateCell } = require('./googleSheet')
 
 const usage = `Usage:
   npm run sheet -- find <text>                     Show rows containing <text>
-  npm run sheet -- set <name> <column> <value>     Change one cell in the row with that exact name`
+  npm run sheet -- set <name> <column> <value>     Change one cell in the row with that exact name
+  npm run sheet -- set "row 21" <column> <value>   Change one cell in sheet row 21`
 
 const main = async ([command, ...args]) => {
   const url = config.get('labels.input')
@@ -22,8 +23,10 @@ const main = async ([command, ...args]) => {
     })
   }
   else if (command === 'set' && args.length === 3) {
-    const [name, column, value] = args
-    const { sheetRow, before, after } = await updateCell(url, { name, column, value }, options)
+    const [target, column, value] = args
+    const rowMatch = target.match(/^row\s*(\d+)$/i)
+    const which = rowMatch ? { row: Number(rowMatch[1]) } : { name: target }
+    const { sheetRow, before, after } = await updateCell(url, { ...which, column, value }, options)
     console.log(`row ${sheetRow} ${column}: "${before}" -> "${after}"`)
   }
   else {

@@ -96,6 +96,16 @@ test('updates one cell in the row with a matching name', async () => {
   assert.deepEqual(write.data.values, [['Town, ST 12345']])
 })
 
+test('can target a row by number when names repeat', async () => {
+  const client = fakeClient([...addressRows, ['', 'The Smiths', '9 Elm St', 'Town, ST 12345']])
+
+  await assert.rejects(updateCell(url, { name: 'The Smiths', column: 'exclude', value: '*' }, { client }), /found 2/)
+  const result = await updateCell(url, { row: 4, column: 'exclude', value: '*' }, { client })
+
+  assert.equal(result.sheetRow, 4)
+  assert.ok(client.requests.find((r) => r.method === 'PUT').url.includes(encodeURIComponent("'Mom''s List'!A4")))
+})
+
 test('refuses to write when the name or column does not match', async () => {
   const client = fakeClient(addressRows)
 

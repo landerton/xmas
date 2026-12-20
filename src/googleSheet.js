@@ -85,8 +85,8 @@ const fetchSheetRows = async (url, { keyFile, client } = {}) => {
   return explainAccessErrors(client, 'a Viewer', () => readTab(client, url))
 }
 
-// Finds the one row whose `name` column matches exactly, then overwrites one cell in it
-const updateCell = async (url, { name, column, value }, { keyFile, client } = {}) => {
+// Finds the one row whose `name` column matches exactly (or the given sheet row number), then overwrites one cell in it
+const updateCell = async (url, { name, row: rowNumber, column, value }, { keyFile, client } = {}) => {
   client = client || await getClient(keyFile, [WRITE_SCOPE])
   return explainAccessErrors(client, 'an Editor', async () => {
     const { spreadsheetId, title, rows } = await readTab(client, url)
@@ -99,9 +99,11 @@ const updateCell = async (url, { name, column, value }, { keyFile, client } = {}
     const nameCol = header.indexOf('name')
     const matches = records
       .map((row, i) => ({ row, sheetRow: i + 2 }))
-      .filter(({ row }) => row[nameCol] === name)
+      .filter(({ row, sheetRow }) => rowNumber ? sheetRow === rowNumber : row[nameCol] === name)
     if (matches.length !== 1) {
-      throw new Error(`Expected exactly one row named "${name}", found ${matches.length}`)
+      throw new Error(rowNumber ?
+        `Row ${rowNumber} is not an address row` :
+        `Expected exactly one row named "${name}", found ${matches.length}. Use the row number instead, like "row 21".`)
     }
 
     const { row, sheetRow } = matches[0]
